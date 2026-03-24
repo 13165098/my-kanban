@@ -1,0 +1,4 @@
+node_modules/
+.workbuddy/
+supabase-init.sql
+supabase-fix.sql

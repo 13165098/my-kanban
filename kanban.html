@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人工作流看板</title>
+<style>
+/* ========== 设计令牌 ========== */
+:root {
+  --color-bg: #f0f2f5;
+  --color-bg-subtle: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f8f9fa;
+  --color-border: #e2e8f0;
+  --color-border-light: #f1f5f9;
+  --color-primary: #6366f1;
+  --color-primary-light: #e0e7ff;
+  --color-primary-dark: #4f46e5;
+  --color-primary-text: #312e81;
+  --color-text-primary: #1e293b;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #94a3b8;
+  --color-p0: #ef4444; --color-p0-bg: #fef2f2; --color-p0-border: #fecaca;
+  --color-p1: #f97316; --color-p1-bg: #fff7ed; --color-p1-border: #fed7aa;
+  --color-p2: #3b82f6; --color-p2-bg: #eff6ff; --color-p2-border: #bfdbfe;
+  --color-p3: #94a3b8; --color-p3-bg: #f8fafc; --color-p3-border: #e2e8f0;
+  --color-success: #10b981; --color-success-bg: #ecfdf5; --color-success-border: #a7f3d0;
+  --color-warning: #f59e0b; --color-warning-bg: #fffbeb; --color-warning-border: #fde68a;
+  --color-danger: #ef4444; --color-danger-bg: #fef2f2; --color-danger-border: #fecaca;
+  --color-info: #3b82f6; --color-info-bg: #eff6ff; --color-info-border: #bfdbfe;
+  --color-status-todo: #94a3b8; --color-status-todo-bg: #f1f5f9;
+  --color-status-doing: #3b82f6; --color-status-doing-bg: #eff6ff;
+  --color-status-feedback: #f59e0b; --color-status-feedback-bg: #fffbeb;
+  --color-status-done: #10b981; --color-status-done-bg: #ecfdf5;
+  --color-status-ongoing: #8b5cf6; --color-status-ongoing-bg: #f5f3ff;
+  --color-status-paused: #f59e0b; --color-status-paused-bg: #fffbeb;
+  --color-status-ended: #64748b; --color-status-ended-bg: #f1f5f9;
+  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+  --font-size-xs: 0.6875rem; --font-size-sm: 0.8125rem; --font-size-base: 0.9375rem;
+  --font-size-lg: 1.0625rem; --font-size-xl: 1.25rem; --font-size-2xl: 1.5rem;
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+  --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
+  --radius-sm: 0.375rem; --radius-md: 0.5rem; --radius-lg: 0.75rem;
+  --radius-xl: 1rem; --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.04);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.06);
+  --transition-fast: 150ms ease; --transition-normal: 250ms ease;
+  --header-height: 60px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+body {
+  font-family: var(--font-family); font-size: var(--font-size-base);
+  color: var(--color-text-primary); background: var(--color-bg);
+  line-height: 1.6; min-height: 100vh; overflow-x: hidden;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: var(--radius-full); }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ========== 头部 ========== */
+.header {
+  position: sticky; top: 0; z-index: 100; height: var(--header-height);
+  background: rgba(255,255,255,0.85); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border-light);
+  display: flex; align-items: center; padding: 0 var(--space-6); gap: var(--space-4);
+}
+.header-title {
+  font-size: var(--font-size-xl); font-weight: 700; color: var(--color-primary-dark);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.header-title .icon {
+  width: 28px; height: 28px; background: linear-gradient(135deg, var(--color-primary), #a78bfa);
+  border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 14px;
+}
+.header-stats { display: flex; gap: var(--space-4); margin-left: auto; align-items: center; }
+.stat-item {
+  display: flex; align-items: center; gap: 6px; font-size: var(--font-size-sm); color: var(--color-text-secondary);
+  background: var(--color-bg-subtle); padding: 4px 12px; border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-light); transition: all var(--transition-fast);
+}
+.stat-item:hover { border-color: var(--color-border); box-shadow: var(--shadow-sm); }
+.stat-dot { width: 7px; height: 7px; border-radius: var(--radius-full); flex-shrink: 0; }
+.stat-value { font-weight: 700; font-size: var(--font-size-sm); }
+
+/* 视图切换 */
+.view-tabs {
+  display: flex; gap: 2px; background: var(--color-bg); border-radius: var(--radius-md); padding: 3px;
+}
+.view-tab {
+  padding: var(--space-1) var(--space-4); font-size: var(--font-size-sm); font-weight: 600;
+  border: none; background: transparent; color: var(--color-text-secondary); cursor: pointer;
+  border-radius: var(--radius-sm); transition: all var(--transition-fast); font-family: var(--font-family);
+}
+.view-tab:hover { color: var(--color-text-primary); }
+.view-tab.active { background: var(--color-surface); color: var(--color-primary); box-shadow: var(--shadow-sm); }
+
+/* ========== 按钮 ========== */
+.btn {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4); font-size: var(--font-size-sm); font-weight: 600;
+  font-family: var(--font-family); border: none; border-radius: var(--radius-md);
+  cursor: pointer; transition: all var(--transition-fast); white-space: nowrap; user-select: none;
+}
+.btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.btn-primary { background: var(--color-primary); color: white; }
+.btn-primary:hover { background: var(--color-primary-dark); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn-ghost { background: transparent; color: var(--color-text-secondary); }
+.btn-ghost:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
+.btn-danger { background: var(--color-danger-bg); color: var(--color-danger); }
+.btn-danger:hover { background: #fee2e2; }
+.btn-sm { padding: var(--space-1) var(--space-3); font-size: var(--font-size-xs); }
+.btn-icon {
+  width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-md); border: none; background: transparent; cursor: pointer;
+  color: var(--color-text-muted); transition: all var(--transition-fast); font-size: 16px;
+}
+.btn-icon:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
+
+/* ========== 工具栏 ========== */
+.toolbar {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-6); background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-light);
+}
+.search-box { position: relative; flex: 0 0 240px; }
+.search-box input {
+  width: 100%; padding: var(--space-2) var(--space-3) var(--space-2) 32px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-full);
+  font-size: var(--font-size-sm); font-family: var(--font-family);
+  background: var(--color-bg); outline: none; transition: all var(--transition-fast);
+}
+.search-box input:focus { border-color: var(--color-primary); background: white; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+.search-box .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--color-text-muted); font-size: 14px; }
+.filter-chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.filter-chip {
+  padding: var(--space-1) var(--space-3); font-size: var(--font-size-xs); font-weight: 500;
+  border-radius: var(--radius-full); border: 1px solid var(--color-border);
+  background: var(--color-surface); color: var(--color-text-secondary); cursor: pointer; transition: all var(--transition-fast);
+}
+.filter-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.filter-chip.active { background: var(--color-primary); color: white; border-color: var(--color-primary); }
+
+/* ========== 看板布局 ========== */
+.kanban-container { padding: var(--space-6); display: flex; gap: var(--space-6); min-height: calc(100vh - var(--header-height)); }
+.kanban-group { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.group-header {
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-4); background: var(--color-surface); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm); border: 1px solid var(--color-border-light);
+  transition: all var(--transition-fast);
+}
+.group-header:hover { box-shadow: var(--shadow-md); }
+.group-icon {
+  width: 40px; height: 40px; border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.group-icon.normal { background: linear-gradient(135deg, #dbeafe, #93c5fd); box-shadow: 0 2px 8px rgba(59,130,246,0.2); }
+.group-icon.longterm { background: linear-gradient(135deg, #f3e8ff, #c4b5fd); box-shadow: 0 2px 8px rgba(139,92,246,0.2); }
+.group-title { font-size: var(--font-size-lg); font-weight: 700; color: var(--color-text-primary); letter-spacing: -0.01em; }
+.group-count {
+  font-size: var(--font-size-xs); font-weight: 700; background: var(--color-border-light); color: var(--color-text-secondary);
+  padding: 2px 10px; border-radius: var(--radius-full); margin-left: auto; min-width: 24px; text-align: center;
+}
+
+.status-columns { display: flex; flex-direction: column; gap: var(--space-4); flex: 1; }
+.status-column { display: flex; flex-direction: column; gap: var(--space-2); min-height: 80px; }
+.status-header { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-1); }
+.status-dot { width: 8px; height: 8px; border-radius: var(--radius-full); flex-shrink: 0; }
+.status-label { font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-secondary); }
+.status-count { font-size: var(--font-size-xs); color: var(--color-text-muted); margin-left: auto; background: var(--color-bg-subtle); padding: 1px 8px; border-radius: var(--radius-full); }
+.status-header .add-task-btn { opacity: 0; transition: opacity var(--transition-fast); }
+.status-header:hover .add-task-btn { opacity: 1; }
+
+/* ========== 任务卡片 ========== */
+.task-card {
+  background: var(--color-surface); border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4);
+  cursor: pointer; transition: all var(--transition-fast); box-shadow: var(--shadow-sm); position: relative;
+}
+.task-card:hover { box-shadow: var(--shadow-md); border-color: var(--color-border); transform: translateY(-1px); }
+.task-card-header { display: flex; align-items: flex-start; gap: var(--space-2); }
+.priority-badge { width: 6px; height: 6px; border-radius: var(--radius-full); margin-top: 7px; flex-shrink: 0; }
+.priority-badge.p0 { background: var(--color-p0); } .priority-badge.p1 { background: var(--color-p1); }
+.priority-badge.p2 { background: var(--color-p2); } .priority-badge.p3 { background: var(--color-p3); }
+.task-card-title { font-size: var(--font-size-base); font-weight: 600; color: var(--color-text-primary); flex: 1; line-height: 1.4; }
+.task-card-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); align-items: center; }
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: var(--font-size-xs); font-weight: 500; border-radius: var(--radius-full); }
+.tag-project { background: var(--color-primary-light); color: var(--color-primary-text); }
+.tag-assignee { background: #f0fdf4; color: #15803d; }
+.tag-deadline { background: var(--color-info-bg); color: var(--color-info); }
+.tag-deadline.overdue { background: var(--color-danger-bg); color: var(--color-danger); }
+.tag-deadline.today { background: var(--color-warning-bg); color: var(--color-warning); }
+.tag-time { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.subtask-progress { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.subtask-bar { flex: 1; height: 4px; background: var(--color-border-light); border-radius: var(--radius-full); overflow: hidden; }
+.subtask-bar-fill { height: 100%; background: var(--color-success); border-radius: var(--radius-full); transition: width var(--transition-normal); }
+.subtask-text { font-size: var(--font-size-xs); color: var(--color-text-muted); white-space: nowrap; }
+
+/* ========== 日历视图 ========== */
+.calendar-container { padding: var(--space-6); max-width: 1100px; margin: 0 auto; }
+.calendar-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--space-5);
+}
+.calendar-nav-title { font-size: var(--font-size-xl); font-weight: 700; color: var(--color-text-primary); }
+.calendar-nav-btns { display: flex; gap: var(--space-2); align-items: center; }
+.calendar-weekdays {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px;
+  background: var(--color-border-light); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  overflow: hidden;
+}
+.calendar-weekday {
+  background: var(--color-surface); text-align: center; padding: var(--space-3) 0;
+  font-size: var(--font-size-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase;
+}
+.calendar-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px;
+  background: var(--color-border-light);
+}
+.calendar-cell {
+  background: var(--color-surface); min-height: 110px; padding: var(--space-2);
+  transition: background var(--transition-fast); position: relative;
+}
+.calendar-cell:hover { background: var(--color-surface-hover); }
+.calendar-cell.other-month { background: var(--color-bg); }
+.calendar-cell.other-month .cal-day-num { color: var(--color-text-muted); opacity: 0.5; }
+.calendar-cell.today { background: var(--color-primary-light); }
+.cal-day-num {
+  font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-secondary);
+  width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-full); margin-bottom: var(--space-1);
+}
+.calendar-cell.today .cal-day-num { background: var(--color-primary); color: white; }
+.cal-tasks { display: flex; flex-direction: column; gap: 2px; }
+.cal-task-item {
+  font-size: var(--font-size-xs); padding: 2px 6px; border-radius: var(--radius-sm);
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: all var(--transition-fast); border-left: 3px solid transparent;
+  line-height: 1.4;
+}
+.cal-task-item:hover { filter: brightness(0.95); transform: translateX(1px); }
+.cal-task-item.p0 { background: var(--color-p0-bg); color: var(--color-p0); border-left-color: var(--color-p0); }
+.cal-task-item.p1 { background: var(--color-p1-bg); color: var(--color-p1); border-left-color: var(--color-p1); }
+.cal-task-item.p2 { background: var(--color-p2-bg); color: var(--color-p2); border-left-color: var(--color-p2); }
+.cal-task-item.p3 { background: var(--color-p3-bg); color: var(--color-p3); border-left-color: var(--color-p3); }
+.cal-task-item.done-task { opacity: 0.5; text-decoration: line-through; }
+.cal-more {
+  font-size: var(--font-size-xs); color: var(--color-primary); cursor: pointer;
+  padding: 1px 4px; font-weight: 600;
+}
+.cal-more:hover { text-decoration: underline; }
+
+/* 日历每日详情浮层 */
+.cal-day-popover {
+  position: fixed; z-index: 300; background: var(--color-surface); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl); width: 320px; max-height: 400px; overflow-y: auto;
+  border: 1px solid var(--color-border-light); display: none; animation: slideUp 150ms ease;
+}
+.cal-day-popover.active { display: block; }
+.cal-popover-header {
+  padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-light);
+  font-weight: 700; font-size: var(--font-size-sm); display: flex; justify-content: space-between; align-items: center;
+}
+.cal-popover-body { padding: var(--space-3); }
+.cal-popover-task {
+  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); cursor: pointer; transition: background var(--transition-fast);
+}
+.cal-popover-task:hover { background: var(--color-surface-hover); }
+.cal-popover-task .dot { width: 8px; height: 8px; border-radius: var(--radius-full); flex-shrink: 0; }
+.cal-popover-task .name { font-size: var(--font-size-sm); flex: 1; }
+.cal-popover-task .assignee-tag { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.cal-popover-empty { padding: var(--space-4); text-align: center; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+
+/* ========== 模态框 ========== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(4px);
+  z-index: 200; display: none; align-items: flex-start; justify-content: center;
+  padding: var(--space-8); overflow-y: auto; animation: fadeIn 200ms ease;
+}
+.modal-overlay.active { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes cardIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0.3); } 50% { box-shadow: 0 0 0 6px rgba(99,102,241,0); } }
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.modal {
+  background: var(--color-surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl);
+  width: 100%; max-width: 640px; animation: slideUp 250ms ease; margin: var(--space-8) 0;
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--color-border-light);
+}
+.modal-title { font-size: var(--font-size-lg); font-weight: 700; }
+.modal-body { padding: var(--space-6); }
+.modal-footer {
+  display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3);
+  padding: var(--space-4) var(--space-6); border-top: 1px solid var(--color-border-light);
+}
+
+/* ========== 表单 ========== */
+.form-group { margin-bottom: var(--space-5); }
+.form-label { display: block; font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-secondary); margin-bottom: var(--space-2); }
+.form-label .required { color: var(--color-danger); margin-left: 2px; }
+.form-input, .form-select, .form-textarea {
+  width: 100%; padding: var(--space-2) var(--space-3); font-size: var(--font-size-base);
+  font-family: var(--font-family); color: var(--color-text-primary);
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); transition: all var(--transition-fast); outline: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(99,102,241,0.12); }
+.form-input::placeholder, .form-textarea::placeholder { color: var(--color-text-muted); }
+.form-textarea { resize: vertical; min-height: 80px; line-height: 1.6; }
+.form-select {
+  cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; padding-right: 32px;
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.form-hint { font-size: var(--font-size-xs); color: var(--color-text-muted); margin-top: var(--space-1); }
+.form-section-title {
+  font-size: var(--font-size-sm); font-weight: 700; color: var(--color-text-primary);
+  margin-bottom: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border-light);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+
+/* ========== 子任务 ========== */
+.subtask-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.subtask-item {
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); transition: background var(--transition-fast);
+}
+.subtask-item:hover { background: var(--color-surface-hover); }
+.subtask-checkbox {
+  width: 18px; height: 18px; border: 2px solid var(--color-border); border-radius: var(--radius-sm);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all var(--transition-fast);
+}
+.subtask-checkbox:hover { border-color: var(--color-primary); }
+.subtask-checkbox.checked { background: var(--color-success); border-color: var(--color-success); color: white; }
+.subtask-checkbox.checked::after { content: '✓'; font-size: 12px; font-weight: 700; }
+.subtask-text { flex: 1; font-size: var(--font-size-sm); color: var(--color-text-primary); }
+.subtask-text.done { text-decoration: line-through; color: var(--color-text-muted); }
+.subtask-delete { opacity: 0; cursor: pointer; color: var(--color-text-muted); font-size: 14px; transition: all var(--transition-fast); }
+.subtask-item:hover .subtask-delete { opacity: 1; }
+.subtask-delete:hover { color: var(--color-danger); }
+.subtask-add {
+  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm);
+  cursor: pointer; border-radius: var(--radius-md); transition: all var(--transition-fast);
+}
+.subtask-add:hover { background: var(--color-surface-hover); color: var(--color-primary); }
+.subtask-input-row { display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+.subtask-input-row input {
+  flex: 1; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md); font-size: var(--font-size-sm); font-family: var(--font-family);
+  outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+}
+
+/* ========== 每日记录 ========== */
+.daily-log-section { margin-top: var(--space-4); }
+.log-entries { display: flex; flex-direction: column; gap: var(--space-2); }
+.log-entry { display: flex; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-hover); }
+.log-date { font-size: var(--font-size-xs); font-weight: 600; color: var(--color-primary); white-space: nowrap; min-width: 85px; padding-top: 2px; }
+.log-content { font-size: var(--font-size-sm); color: var(--color-text-primary); flex: 1; line-height: 1.5; white-space: pre-wrap; }
+.log-delete { opacity: 0; cursor: pointer; color: var(--color-text-muted); font-size: 13px; transition: all var(--transition-fast); flex-shrink: 0; padding-top: 2px; }
+.log-entry:hover .log-delete { opacity: 1; }
+.log-delete:hover { color: var(--color-danger); }
+
+/* ========== 详情面板 ========== */
+.detail-panel .detail-section { margin-bottom: var(--space-5); }
+.detail-row { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) 0; }
+.detail-label { font-size: var(--font-size-sm); color: var(--color-text-muted); min-width: 80px; flex-shrink: 0; padding-top: 2px; }
+.detail-value { font-size: var(--font-size-sm); color: var(--color-text-primary); flex: 1; }
+.detail-link { color: var(--color-primary); text-decoration: none; word-break: break-all; }
+.detail-link:hover { text-decoration: underline; }
+
+.task-name-input {
+  font-size: var(--font-size-xl); font-weight: 700; border: none; outline: none; width: 100%;
+  padding: var(--space-1) 0; border-bottom: 2px solid transparent; font-family: var(--font-family);
+  transition: border-color var(--transition-fast);
+}
+.task-name-input:focus { border-bottom-color: var(--color-primary); }
+
+/* ========== 空状态 ========== */
+.empty-state { text-align: center; padding: var(--space-8) var(--space-4); color: var(--color-text-muted); }
+.empty-state .icon { font-size: 32px; margin-bottom: var(--space-3); }
+.empty-state .text { font-size: var(--font-size-sm); }
+
+/* ========== 响应式 ========== */
+@media (max-width: 1024px) {
+  .kanban-container, .calendar-container { flex-direction: column; padding: var(--space-4); }
+  .header-stats { display: none; }
+  .form-row { grid-template-columns: 1fr; }
+  .calendar-cell { min-height: 80px; }
+}
+@media (max-width: 640px) {
+  .header { padding: 0 var(--space-4); }
+  .toolbar { flex-direction: column; align-items: stretch; padding: var(--space-3) var(--space-4); }
+  .search-box { flex: auto; }
+  .modal { margin: var(--space-4) 0; border-radius: var(--radius-lg); }
+  .modal-body { padding: var(--space-4); }
+  .calendar-cell { min-height: 60px; padding: var(--space-1); }
+  .cal-task-item { font-size: 10px; padding: 1px 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-title"><span class="icon">📋</span> 个人工作流看板</div>
+  <div class="view-tabs">
+    <button class="view-tab active" data-view="kanban" onclick="switchView('kanban')">📋 看板</button>
+    <button class="view-tab" data-view="calendar" onclick="switchView('calendar')">📅 日历</button>
+  </div>
+  <div class="header-stats" id="headerStats"></div>
+  <button class="btn btn-primary" onclick="openCreateModal()"><span>＋</span> 新建任务</button>
+</header>
+
+<div class="toolbar" id="toolbar">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="搜索任务名称..." id="searchInput" oninput="renderCurrentView()">
+  </div>
+  <div class="filter-chips" id="filterChips">
+    <button class="filter-chip active" data-filter="all" onclick="setFilter('all')">全部</button>
+    <button class="filter-chip" data-filter="P0 紧急" onclick="setFilter('P0 紧急')">P0 紧急</button>
+    <button class="filter-chip" data-filter="P1 重要" onclick="setFilter('P1 重要')">P1 重要</button>
+    <button class="filter-chip" data-filter="P2 常规" onclick="setFilter('P2 常规')">P2 常规</button>
+    <button class="filter-chip" data-filter="P3 次要" onclick="setFilter('P3 次要')">P3 次要</button>
+  </div>
+</div>
+
+<!-- 看板视图 -->
+<div class="kanban-container" id="kanbanBoard"></div>
+
+<!-- 日历视图 -->
+<div class="calendar-container" id="calendarView" style="display:none"></div>
+
+<!-- 日历浮层 -->
+<div class="cal-day-popover" id="calPopover"></div>
+
+<!-- 新建/编辑任务模态框 -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">新建任务</h2>
+      <button class="btn-icon" onclick="closeModal('taskModal')">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('taskModal')">取消</button>
+      <button class="btn btn-primary" id="modalSaveBtn" onclick="saveTask()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 任务详情模态框 -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal detail-panel">
+    <div class="modal-header">
+      <h2 class="modal-title">任务详情</h2>
+      <button class="btn-icon" onclick="closeModal('detailModal')">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" onclick="deleteCurrentTask()">🗑 删除任务</button>
+      <button class="btn btn-ghost" onclick="closeModal('detailModal')">关闭</button>
+      <button class="btn btn-primary" onclick="editCurrentTask()">✏️ 编辑</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ========== Supabase 配置 ==========
+const SUPABASE_URL = 'https://ffdbphbgbpvbolbyhrty.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_KW_fG4j_iDrJifb9cj3vQQ_2xk-owzF';
+
+let supabaseClient = null;
+try {
+  if (window.supabase && window.supabase.createClient) {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+} catch (e) {
+  console.error('Supabase 初始化失败:', e);
+}
+
+// ========== 数据层 ==========
+const PROJECTS = ['工作', '学习', '生活', '创作', '运维'];
+const NORMAL_STATUSES = ['待处理', '进行中', '待反馈', '已完成'];
+const LONGTERM_STATUSES = ['持续进行中', '已暂停', '已终止 / 结束'];
+const PRIORITIES = ['P0 紧急', 'P1 重要', 'P2 常规', 'P3 次要'];
+const STATUS_COLORS = {
+  '待处理': { dot: 'var(--color-status-todo)', bg: 'var(--color-status-todo-bg)' },
+  '进行中': { dot: 'var(--color-status-doing)', bg: 'var(--color-status-doing-bg)' },
+  '待反馈': { dot: 'var(--color-status-feedback)', bg: 'var(--color-status-feedback-bg)' },
+  '已完成': { dot: 'var(--color-status-done)', bg: 'var(--color-status-done-bg)' },
+  '持续进行中': { dot: 'var(--color-status-ongoing)', bg: 'var(--color-status-ongoing-bg)' },
+  '已暂停': { dot: 'var(--color-status-paused)', bg: 'var(--color-status-paused-bg)' },
+  '已终止 / 结束': { dot: 'var(--color-status-ended)', bg: 'var(--color-status-ended-bg)' },
+};
+const PRIORITY_COLORS = { 'P0 紧急': 'p0', 'P1 重要': 'p1', 'P2 常规': 'p2', 'P3 次要': 'p3' };
+const PRIORITY_DOT_COLORS = { 'P0 紧急': '#ef4444', 'P1 重要': '#f97316', 'P2 常规': '#3b82f6', 'P3 次要': '#94a3b8' };
+
+let tasks = [];
+let currentView = 'kanban';
+let currentFilter = 'all';
+let editingTaskId = null;
+let viewingTaskId = null;
+let calendarYear, calendarMonth;
+let dataReady = false;
+
+// ========== 数据库 <-> 前端字段映射 ==========
+// DB: snake_case (task_type, daily_log, progress_metric, end_condition, estimated_time, actual_time, created_at, updated_at)
+// Frontend: camelCase (taskType, dailyLog, progressMetric, endCondition, estimatedTime, actualTime, createdAt, updatedAt)
+function dbToFrontend(row) {
+  return {
+    id: row.id, name: row.name,
+    taskType: row.task_type, status: row.status, priority: row.priority,
+    projects: row.projects || [],
+    deadline: row.deadline || '',
+    assignee: row.assignee || '',
+    dailyLog: row.daily_log || '',
+    progressMetric: row.progress_metric || '',
+    endCondition: row.end_condition || '',
+    estimatedTime: row.estimated_time || '',
+    actualTime: row.actual_time || '',
+    link: row.link || '',
+    subtasks: row.subtasks || [],
+    createdAt: new Date(row.created_at).getTime(),
+    updatedAt: new Date(row.updated_at).getTime(),
+  };
+}
+function frontendToDb(task) {
+  return {
+    id: task.id, name: task.name,
+    task_type: task.taskType, status: task.status, priority: task.priority,
+    projects: task.projects || [],
+    deadline: task.deadline || null,
+    assignee: task.assignee || '',
+    daily_log: task.dailyLog || '',
+    progress_metric: task.progressMetric || '',
+    end_condition: task.endCondition || '',
+    estimated_time: task.estimatedTime || '',
+    actual_time: task.actualTime || '',
+    link: task.link || '',
+    subtasks: task.subtasks || [],
+  };
+}
+
+// ========== 云端数据操作 ==========
+async function loadTasks() {
+  if (!supabase) {
+    // 降级到 localStorage
+    try { const r = localStorage.getItem('personal_kanban_tasks'); tasks = r ? JSON.parse(r) : []; } catch { tasks = []; }
+    dataReady = true;
+    return;
+  }
+  try {
+    const { data, error } = await supabaseClient.from('tasks').select('*').order('created_at', { ascending: false });
+    if (error) { console.error('加载失败:', error); showSyncStatus('error', '加载失败'); return; }
+    tasks = (data || []).map(dbToFrontend);
+    dataReady = true;
+    showSyncStatus('ok', '已同步');
+  } catch (e) {
+    console.error('加载异常:', e);
+    showSyncStatus('error', '连接失败');
+  }
+}
+
+async function saveTaskToCloud(task) {
+  if (!supabase) { saveTasksLocal(); return true; }
+  const row = frontendToDb(task);
+  const { error } = await supabaseClient.from('tasks').upsert(row);
+  if (error) { console.error('保存失败:', error); showSyncStatus('error', '保存失败'); return false; }
+  return true;
+}
+
+async function deleteTaskFromCloud(id) {
+  if (!supabase) { tasks = tasks.filter(t => t.id !== id); saveTasksLocal(); return true; }
+  const { error } = await supabaseClient.from('tasks').delete().eq('id', id);
+  if (error) { console.error('删除失败:', error); return false; }
+  return true;
+}
+
+// 本地降级存储
+function saveTasksLocal() { try { localStorage.setItem('personal_kanban_tasks', JSON.stringify(tasks)); } catch(e) {} }
+
+// ========== 同步状态指示器 ==========
+function showSyncStatus(type, text) {
+  let el = document.getElementById('syncStatus');
+  if (!el) {
+    const badge = document.createElement('span');
+    badge.id = 'syncStatus';
+    badge.style.cssText = 'font-size:11px;padding:2px 8px;border-radius:12px;margin-left:8px;font-weight:600;transition:all 200ms;';
+    document.querySelector('.header-title').appendChild(badge);
+    el = badge;
+  }
+  if (type === 'ok') { el.style.background = '#ecfdf5'; el.style.color = '#10b981'; el.textContent = '☁ ' + text; setTimeout(() => el.style.opacity = '0', 2000); }
+  else if (type === 'error') { el.style.background = '#fef2f2'; el.style.color = '#ef4444'; el.textContent = '⚠ ' + text; el.style.opacity = '1'; }
+  else if (type === 'loading') { el.style.background = '#eff6ff'; el.style.color = '#3b82f6'; el.textContent = '⏳ ' + text; el.style.opacity = '1'; }
+  setTimeout(() => { if (el) el.style.opacity = ''; }, 4000);
+}
+
+function generateId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 6); }
+function getDefaultStatus(t) { return t === '长期持续任务' ? '持续进行中' : '待处理'; }
+function getToday() { return new Date().toISOString().split('T')[0]; }
+
+// ========== 视图切换 ==========
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.view-tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.getElementById('kanbanBoard').style.display = view === 'kanban' ? '' : 'none';
+  document.getElementById('calendarView').style.display = view === 'calendar' ? '' : 'none';
+  document.getElementById('toolbar').style.display = '';
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  if (currentView === 'kanban') renderBoard();
+  else renderCalendar();
+  renderStats();
+}
+
+// ========== 看板渲染 ==========
+function renderBoard() {
+  const board = document.getElementById('kanbanBoard');
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+  let filtered = tasks.filter(t => {
+    if (currentFilter !== 'all' && t.priority !== currentFilter) return false;
+    if (search && !t.name.toLowerCase().includes(search)) return false;
+    return true;
+  });
+  const normal = filtered.filter(t => t.taskType === '普通任务');
+  const longterm = filtered.filter(t => t.taskType === '长期持续任务');
+  board.innerHTML = `
+    <div class="kanban-group">${renderGroup('普通任务（有截止日）', normal, NORMAL_STATUSES, 'normal')}</div>
+    <div class="kanban-group">${renderGroup('长期持续任务（无截止日）', longterm, LONGTERM_STATUSES, 'longterm')}</div>
+  `;
+  renderStats();
+}
+
+function renderGroup(title, groupTasks, statuses, type) {
+  let h = `<div class="group-header"><div class="group-icon ${type}">${type === 'normal' ? '📅' : '🔄'}</div>
+    <span class="group-title">${title}</span><span class="group-count">${groupTasks.length}</span></div><div class="status-columns">`;
+  for (const s of statuses) {
+    const st = groupTasks.filter(t => t.status === s);
+    const sc = STATUS_COLORS[s];
+    h += `<div class="status-column"><div class="status-header">
+      <span class="status-dot" style="background:${sc.dot}"></span><span class="status-label">${s}</span>
+      <span class="status-count">${st.length}</span>
+      <button class="add-task-btn btn-icon" onclick="openCreateModal('${type==='normal'?'普通任务':'长期持续任务'}','${s}')" title="添加任务">＋</button>
+    </div>${st.length===0?'<div class="empty-state"><span class="text">暂无任务</span></div>':''}
+    ${st.map(t => renderCard(t)).join('')}</div>`;
+  }
+  return h + '</div>';
+}
+
+function renderCard(task) {
+  const pc = PRIORITY_COLORS[task.priority] || 'p2';
+  const subs = task.subtasks || [];
+  const doneS = subs.filter(s => s.done).length, totalS = subs.length;
+  const hasP = totalS > 0, pct = hasP ? Math.round((doneS/totalS)*100) : 0;
+  let dlTag = '';
+  if (task.deadline && task.taskType === '普通任务') {
+    const today = getToday();
+    const cls = task.deadline < today ? 'overdue' : task.deadline === today ? 'today' : '';
+    dlTag = `<span class="tag tag-deadline ${cls}">📅 ${task.deadline}</span>`;
+  }
+  let projTags = task.projects && task.projects.length ? task.projects.map(p => `<span class="tag tag-project">${p}</span>`).join('') : '';
+  let assigneeTag = task.assignee ? `<span class="tag tag-assignee">👤 ${escapeHtml(task.assignee)}</span>` : '';
+  let timeInfo = '';
+  if (task.estimatedTime || task.actualTime) {
+    const parts = [];
+    if (task.estimatedTime) parts.push(`预估 ${task.estimatedTime}min`);
+    if (task.actualTime) parts.push(`实际 ${task.actualTime}min`);
+    timeInfo = `<span class="tag-time">${parts.join(' · ')}</span>`;
+  }
+  return `<div class="task-card" onclick="openDetailModal('${task.id}')">
+    <div class="task-card-header"><span class="priority-badge ${pc}"></span>
+      <span class="task-card-title">${escapeHtml(task.name)}</span></div>
+    <div class="task-card-meta">${dlTag}${projTags}${assigneeTag}${timeInfo}</div>
+    ${hasP ? `<div class="subtask-progress"><div class="subtask-bar"><div class="subtask-bar-fill" style="width:${pct}%"></div></div>
+      <span class="subtask-text">${doneS}/${totalS}</span></div>` : ''}</div>`;
+}
+
+function renderStats() {
+  const total = tasks.length;
+  const doing = tasks.filter(t => t.status === '进行中' || t.status === '持续进行中').length;
+  const done = tasks.filter(t => t.status === '已完成' || t.status === '已终止 / 结束').length;
+  const overdue = tasks.filter(t => t.deadline && t.deadline < getToday() && t.taskType === '普通任务' && t.status !== '已完成').length;
+  document.getElementById('headerStats').innerHTML = `
+    <div class="stat-item"><span class="stat-value">${total}</span> 全部</div>
+    <div class="stat-item"><span class="stat-value" style="color:var(--color-info)">${doing}</span> 进行中</div>
+    <div class="stat-item"><span class="stat-value" style="color:var(--color-success)">${done}</span> 已完成</div>
+    ${overdue > 0 ? `<div class="stat-item"><span class="stat-value" style="color:var(--color-danger)">${overdue}</span> 已逾期</div>` : ''}`;
+}
+
+// ========== 日历渲染 ==========
+function renderCalendar() {
+  const container = document.getElementById('calendarView');
+  const now = new Date();
+  if (calendarYear === undefined) { calendarYear = now.getFullYear(); calendarMonth = now.getMonth(); }
+
+  const year = calendarYear, month = calendarMonth;
+  const firstDay = new Date(year, month, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrev = new Date(year, month, 0).getDate();
+  const todayStr = getToday();
+  const monthNames = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  const weekDays = ['日','一','二','三','四','五','六'];
+
+  // 按日期索引任务（仅普通任务）
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+  const deadlineTasks = tasks.filter(t => {
+    if (!t.deadline || t.taskType !== '普通任务') return false;
+    if (currentFilter !== 'all' && t.priority !== currentFilter) return false;
+    if (search && !t.name.toLowerCase().includes(search)) return false;
+    return true;
+  });
+  const tasksByDate = {};
+  deadlineTasks.forEach(t => {
+    if (!tasksByDate[t.deadline]) tasksByDate[t.deadline] = [];
+    tasksByDate[t.deadline].push(t);
+  });
+
+  let html = `<div class="calendar-nav">
+    <div class="calendar-nav-title">${year} 年 ${monthNames[month]}</div>
+    <div class="calendar-nav-btns">
+      <button class="btn-icon" onclick="calNav(-1)" title="上个月">◀</button>
+      <button class="btn btn-ghost btn-sm" onclick="calToday()">今天</button>
+      <button class="btn-icon" onclick="calNav(1)" title="下个月">▶</button>
+    </div>
+  </div>
+  <div class="calendar-weekdays">${weekDays.map(d => `<div class="calendar-weekday">${d}</div>`).join('')}</div>
+  <div class="calendar-grid">`;
+
+  // 上月补位
+  const startOffset = firstDay === 0 ? 6 : firstDay - 1; // 周一开始
+  for (let i = startOffset - 1; i >= 0; i--) {
+    const d = daysInPrev - i;
+    html += `<div class="calendar-cell other-month"><div class="cal-day-num">${d}</div></div>`;
+  }
+  // 本月
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = dateStr === todayStr;
+    const dayTasks = tasksByDate[dateStr] || [];
+    const maxShow = 3;
+    const shown = dayTasks.slice(0, maxShow);
+    const more = dayTasks.length - maxShow;
+
+    html += `<div class="calendar-cell${isToday ? ' today' : ''}" data-date="${dateStr}" onclick="openDayPopover(event, '${dateStr}')">
+      <div class="cal-day-num">${d}</div><div class="cal-tasks">`;
+    shown.forEach(t => {
+      const pc = PRIORITY_COLORS[t.priority] || 'p2';
+      const isDone = t.status === '已完成';
+      html += `<div class="cal-task-item ${pc}${isDone ? ' done-task' : ''}" onclick="event.stopPropagation();openDetailModal('${t.id}')">${escapeHtml(t.name)}</div>`;
+    });
+    if (more > 0) html += `<div class="cal-more" onclick="event.stopPropagation();openDayPopover(event,'${dateStr}')">+${more} 更多</div>`;
+    html += '</div></div>';
+  }
+  // 下月补位
+  const totalCells = startOffset + daysInMonth;
+  const remaining = (7 - totalCells % 7) % 7;
+  for (let i = 1; i <= remaining; i++) {
+    html += `<div class="calendar-cell other-month"><div class="cal-day-num">${i}</div></div>`;
+  }
+  html += '</div>';
+  container.innerHTML = html;
+  renderStats();
+}
+
+function calNav(dir) {
+  calendarMonth += dir;
+  if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+  if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
+  renderCalendar();
+}
+
+function calToday() {
+  const now = new Date(); calendarYear = now.getFullYear(); calendarMonth = now.getMonth();
+  renderCalendar();
+}
+
+// 日历浮层
+function openDayPopover(event, dateStr) {
+  const pop = document.getElementById('calPopover');
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+  const dayTasks = tasks.filter(t => {
+    if (t.deadline !== dateStr) return false;
+    if (t.taskType !== '普通任务') return false;
+    if (currentFilter !== 'all' && t.priority !== currentFilter) return false;
+    if (search && !t.name.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const dateObj = new Date(dateStr + 'T00:00:00');
+  const weekDays = ['周日','周一','周二','周三','周四','周五','周六'];
+  const title = `${dateStr} ${weekDays[dateObj.getDay()]}`;
+
+  let body = '';
+  if (dayTasks.length === 0) {
+    body = '<div class="cal-popover-empty">这一天没有任务</div>';
+  } else {
+    body = dayTasks.map(t => {
+      const dotColor = PRIORITY_DOT_COLORS[t.priority] || '#94a3b8';
+      const isDone = t.status === '已完成';
+      return `<div class="cal-popover-task" onclick="closePopover();openDetailModal('${t.id}')">
+        <span class="dot" style="background:${dotColor}${isDone?';opacity:0.4':''}"></span>
+        <span class="name" style="${isDone?'text-decoration:line-through;color:var(--color-text-muted)':''}">${escapeHtml(t.name)}</span>
+        ${t.assignee ? `<span class="assignee-tag">${escapeHtml(t.assignee)}</span>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  pop.innerHTML = `<div class="cal-popover-header"><span>${title}</span>
+    <button class="btn-icon" onclick="closePopover()" style="width:24px;height:24px;font-size:12px">✕</button></div>
+    <div class="cal-popover-body">${body}</div>`;
+
+  // 定位
+  const rect = event.currentTarget.getBoundingClientRect();
+  let left = rect.right + 8;
+  let top = rect.top;
+  if (left + 320 > window.innerWidth) left = rect.left - 328;
+  if (top + 300 > window.innerHeight) top = window.innerHeight - 320;
+  if (top < 10) top = 10;
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+  pop.classList.add('active');
+}
+
+function closePopover() { document.getElementById('calPopover').classList.remove('active'); }
+
+document.addEventListener('click', (e) => {
+  const pop = document.getElementById('calPopover');
+  if (pop.classList.contains('active') && !pop.contains(e.target) && !e.target.closest('.calendar-cell')) {
+    closePopover();
+  }
+});
+
+// ========== 筛选 ==========
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(el => el.classList.toggle('active', el.dataset.filter === f));
+  renderCurrentView();
+}
+
+// ========== 新建 / 编辑模态框 ==========
+function openCreateModal(taskType, status) {
+  editingTaskId = null;
+  document.getElementById('modalTitle').textContent = '新建任务';
+  renderForm({ name:'', taskType:taskType||'普通任务', status:status||getDefaultStatus(taskType||'普通任务'),
+    priority:'P2 常规', projects:[], deadline:'', assignee:'', dailyLog:'', progressMetric:'',
+    endCondition:'', estimatedTime:'', actualTime:'', link:'', subtasks:[] });
+  openModal('taskModal');
+}
+
+function openEditModal(taskId) {
+  const task = tasks.find(t => t.id === taskId);
+  if (!task) return;
+  editingTaskId = taskId;
+  document.getElementById('modalTitle').textContent = '编辑任务';
+  renderForm(task);
+  openModal('taskModal');
+}
+
+function renderForm(task) {
+  const isLT = task.taskType === '长期持续任务';
+  const opts = isLT ? LONGTERM_STATUSES : NORMAL_STATUSES;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="form-group"><input type="text" class="task-name-input" id="f_name" value="${escapeAttr(task.name)}" placeholder="输入任务名称..." maxlength="200"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">任务类型</label>
+        <select class="form-select" id="f_taskType" onchange="onTaskTypeChange()">
+          <option value="普通任务" ${task.taskType==='普通任务'?'selected':''}>普通任务（有截止日）</option>
+          <option value="长期持续任务" ${task.taskType==='长期持续任务'?'selected':''}>长期持续任务（无截止日）</option></select></div>
+      <div class="form-group"><label class="form-label">状态</label>
+        <select class="form-select" id="f_status">${opts.map(s=>`<option value="${s}" ${task.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">优先级</label>
+        <select class="form-select" id="f_priority">${PRIORITIES.map(p=>`<option value="${p}" ${task.priority===p?'selected':''}>${p}</option>`).join('')}</select></div>
+      <div class="form-group" id="deadlineGroup" style="${isLT?'display:none':''}">
+        <label class="form-label">截止日期<span class="required">*</span></label>
+        <input type="date" class="form-input" id="f_deadline" value="${task.deadline||''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">负责人</label>
+        <input type="text" class="form-input" id="f_assignee" value="${escapeAttr(task.assignee||'')}" placeholder="例：张三"></div>
+      <div class="form-group"><label class="form-label">所属项目</label>
+        <select class="form-select" id="f_project">
+          <option value="">未指定</option>
+          ${PROJECTS.map(p=>`<option value="${p}" ${(task.projects||[]).includes(p)?'selected':''}>${p}</option>`).join('')}
+        </select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">预估耗时（分钟）</label>
+        <input type="number" class="form-input" id="f_estimatedTime" value="${task.estimatedTime||''}" placeholder="可选" min="1"></div>
+      <div class="form-group"><label class="form-label">实际耗时（分钟）</label>
+        <input type="number" class="form-input" id="f_actualTime" value="${task.actualTime||''}" placeholder="可选" min="1"></div>
+    </div>
+    <div class="form-group" id="progressGroup" style="${isLT?'':'display:none'}"><label class="form-label">进度指标</label>
+      <input type="text" class="form-input" id="f_progressMetric" value="${escapeAttr(task.progressMetric||'')}" placeholder="例：已学习 12 天 | 已写 7 篇">
+      <div class="form-hint">给长期任务一个可量化的进度描述</div></div>
+    <div class="form-group" id="endConditionGroup" style="${isLT?'':'display:none'}"><label class="form-label">结束条件</label>
+      <textarea class="form-textarea" id="f_endCondition" rows="2" placeholder="例：达成 XX 成果 | 连续 30 天无进展则归档">${escapeHtml(task.endCondition||'')}</textarea></div>
+    <div class="form-group"><label class="form-label">关联链接</label>
+      <input type="url" class="form-input" id="f_link" value="${escapeAttr(task.link||'')}" placeholder="https://..."></div>
+    <div class="form-section-title">📌 子任务 / 打卡</div>
+    <div class="subtask-list" id="subtaskList">
+      ${(task.subtasks||[]).map((s,i)=>`<div class="subtask-item">
+        <div class="subtask-checkbox ${s.done?'checked':''}" onclick="toggleSubtaskEdit(${i})"></div>
+        <span class="subtask-text ${s.done?'done':''}">${escapeHtml(s.text)}</span>
+        <span class="subtask-delete" onclick="removeSubtaskEdit(${i})">✕</span></div>`).join('')}
+    </div>
+    <div class="subtask-add" id="subtaskAddBtn" onclick="showSubtaskInput()">＋ 添加子任务</div>
+    <div class="form-section-title" style="margin-top:var(--space-5)">📝 今日进展 / 历史记录</div>
+    <textarea class="form-textarea" id="f_dailyLog" rows="4" placeholder="每天追加记录，格式：&#10;2026-03-22：完成了XXX&#10;2026-03-23：进行了YYY">${escapeHtml(task.dailyLog||'')}</textarea>
+    <div class="form-hint">每天追加一行，方便回溯进展</div>`;
+}
+
+function onTaskTypeChange() {
+  const type = document.getElementById('f_taskType').value;
+  const isLT = type === '长期持续任务';
+  const sel = document.getElementById('f_status');
+  const opts = isLT ? LONGTERM_STATUSES : NORMAL_STATUSES;
+  document.getElementById('deadlineGroup').style.display = isLT ? 'none' : '';
+  document.getElementById('progressGroup').style.display = isLT ? '' : 'none';
+  document.getElementById('endConditionGroup').style.display = isLT ? '' : 'none';
+  sel.innerHTML = opts.map(s=>`<option value="${s}">${s}</option>`).join('');
+  sel.value = getDefaultStatus(type);
+}
+
+// ========== 子任务编辑 ==========
+function showSubtaskInput() {
+  document.getElementById('subtaskAddBtn').style.display = 'none';
+  const row = document.createElement('div'); row.className = 'subtask-input-row'; row.id = 'subtaskInputRow';
+  row.innerHTML = `<input type="text" placeholder="输入子任务..." id="subtaskNewInput" onkeydown="handleSubtaskKey(event)">
+    <button class="btn btn-sm btn-primary" onclick="addSubtaskEdit()">添加</button>
+    <button class="btn btn-sm btn-ghost" onclick="cancelSubtaskInput()">取消</button>`;
+  document.getElementById('subtaskAddBtn').after(row);
+  document.getElementById('subtaskNewInput').focus();
+}
+function cancelSubtaskInput() { const r=document.getElementById('subtaskInputRow'); if(r) r.remove(); document.getElementById('subtaskAddBtn').style.display=''; }
+function addSubtaskEdit() {
+  const input = document.getElementById('subtaskNewInput'); const text = input.value.trim(); if(!text) return;
+  const list = document.getElementById('subtaskList');
+  const item = document.createElement('div'); item.className = 'subtask-item';
+  item.innerHTML = `<div class="subtask-checkbox" onclick="toggleSubtaskEdit(${list.children.length})"></div>
+    <span class="subtask-text">${escapeHtml(text)}</span><span class="subtask-delete" onclick="removeSubtaskEdit(${list.children.length})">✕</span>`;
+  list.appendChild(item); input.value = ''; input.focus(); reindexSubtaskEdit();
+}
+function handleSubtaskKey(e) { if(e.key==='Enter'){e.preventDefault();addSubtaskEdit();} if(e.key==='Escape') cancelSubtaskInput(); }
+function toggleSubtaskEdit(i) {
+  const item = document.getElementById('subtaskList').children[i]; if(!item) return;
+  item.querySelector('.subtask-checkbox').classList.toggle('checked');
+  item.querySelector('.subtask-text').classList.toggle('done');
+}
+function removeSubtaskEdit(i) { const l=document.getElementById('subtaskList'); if(l.children[i]) l.children[i].remove(); reindexSubtaskEdit(); }
+function reindexSubtaskEdit() {
+  document.querySelectorAll('#subtaskList .subtask-item').forEach((item,i) => {
+    item.querySelector('.subtask-checkbox').setAttribute('onclick',`toggleSubtaskEdit(${i})`);
+    item.querySelector('.subtask-delete').setAttribute('onclick',`removeSubtaskEdit(${i})`);
+  });
+}
+function collectSubtasksFromForm() {
+  const subs = [];
+  document.querySelectorAll('#subtaskList .subtask-item').forEach(item => {
+    subs.push({ text: item.querySelector('.subtask-text').textContent, done: item.querySelector('.subtask-checkbox').classList.contains('checked') });
+  }); return subs;
+}
+
+// ========== 保存任务 ==========
+async function saveTask() {
+  const name = document.getElementById('f_name').value.trim();
+  if (!name) { alert('请输入任务名称'); document.getElementById('f_name').focus(); return; }
+  const taskType = document.getElementById('f_taskType').value;
+  const deadline = document.getElementById('f_deadline').value;
+  if (taskType === '普通任务' && !deadline) { alert('普通任务需要填写截止日期'); document.getElementById('f_deadline').focus(); return; }
+  const projectVal = document.getElementById('f_project').value;
+  const data = {
+    name, taskType, status: document.getElementById('f_status').value,
+    priority: document.getElementById('f_priority').value,
+    projects: projectVal ? [projectVal] : [],
+    deadline: deadline || '',
+    assignee: document.getElementById('f_assignee').value.trim(),
+    dailyLog: document.getElementById('f_dailyLog').value.trim(),
+    progressMetric: document.getElementById('f_progressMetric').value.trim(),
+    endCondition: document.getElementById('f_endCondition').value.trim(),
+    estimatedTime: document.getElementById('f_estimatedTime').value || '',
+    actualTime: document.getElementById('f_actualTime').value || '',
+    link: document.getElementById('f_link').value.trim(),
+    subtasks: collectSubtasksFromForm(),
+  };
+  if (editingTaskId) {
+    const idx = tasks.findIndex(t => t.id === editingTaskId);
+    if (idx >= 0) tasks[idx] = { ...tasks[idx], ...data, updatedAt: Date.now() };
+  } else { data.id = generateId(); data.createdAt = Date.now(); data.updatedAt = Date.now(); tasks.unshift(data); }
+  closeModal('taskModal');
+  showSyncStatus('loading', '保存中...');
+  const ok = await saveTaskToCloud(editingTaskId ? tasks.find(t => t.id === editingTaskId) : data);
+  if (ok) {
+    // 重新从云端拉取确保一致性
+    await loadTasks();
+    renderCurrentView();
+  } else {
+    renderCurrentView();
+  }
+}
+
+// ========== 删除任务 ==========
+async function deleteCurrentTask() {
+  if (!viewingTaskId) return;
+  if (!confirm('确定要删除这个任务吗？此操作不可撤销。')) return;
+  tasks = tasks.filter(t => t.id !== viewingTaskId);
+  closeModal('detailModal');
+  showSyncStatus('loading', '删除中...');
+  await deleteTaskFromCloud(viewingTaskId);
+  await loadTasks();
+  renderCurrentView();
+}
+
+// ========== 详情面板 ==========
+function openDetailModal(taskId) {
+  viewingTaskId = taskId;
+  const task = tasks.find(t => t.id === taskId); if (!task) return;
+  const isLT = task.taskType === '长期持续任务';
+  const sc = STATUS_COLORS[task.status] || { dot: '#94a3b8', bg: '#f1f5f9' };
+  const pc = PRIORITY_COLORS[task.priority] || 'p2';
+  const subs = task.subtasks || []; const doneS = subs.filter(s => s.done).length;
+
+  let deadlineHtml = '';
+  if (task.deadline) {
+    const today = getToday();
+    const style = task.deadline < today && task.status !== '已完成' ? 'color:var(--color-danger);font-weight:600' : task.deadline === today ? 'color:var(--color-warning);font-weight:600' : '';
+    const label = task.deadline < today && task.status !== '已完成' ? '⚠ 已逾期' : task.deadline === today ? '⚠ 今天截止' : '';
+    deadlineHtml = `<div class="detail-row"><span class="detail-label">截止日期</span><span class="detail-value" style="${style}">${task.deadline} ${label}</span></div>`;
+  }
+  let assigneeHtml = task.assignee ? `<div class="detail-row"><span class="detail-label">负责人</span><span class="detail-value"><span class="tag tag-assignee">👤 ${escapeHtml(task.assignee)}</span></span></div>` : '';
+  let projHtml = task.projects && task.projects.length ? `<div class="detail-row"><span class="detail-label">所属项目</span><span class="detail-value">${task.projects.map(p=>`<span class="tag tag-project">${p}</span>`).join(' ')}</span></div>` : '';
+  let timeHtml = '';
+  if (task.estimatedTime || task.actualTime) {
+    timeHtml = `<div class="detail-row"><span class="detail-label">耗时</span><span class="detail-value">
+      ${task.estimatedTime?`预估 ${task.estimatedTime} 分钟`:''}${task.estimatedTime&&task.actualTime?' · ':''}
+      ${task.actualTime?`实际 ${task.actualTime} 分钟`:''}</span></div>`;
+  }
+  let ltFields = '';
+  if (isLT) {
+    if (task.progressMetric) ltFields += `<div class="detail-row"><span class="detail-label">进度指标</span><span class="detail-value">${escapeHtml(task.progressMetric)}</span></div>`;
+    if (task.endCondition) ltFields += `<div class="detail-row"><span class="detail-label">结束条件</span><span class="detail-value" style="white-space:pre-wrap">${escapeHtml(task.endCondition)}</span></div>`;
+  }
+  let linkHtml = task.link ? `<div class="detail-row"><span class="detail-label">关联链接</span><span class="detail-value"><a class="detail-link" href="${escapeAttr(task.link)}" target="_blank" rel="noopener">${escapeHtml(task.link)}</a></span></div>` : '';
+
+  let subtaskHtml = '';
+  if (subs.length > 0) {
+    subtaskHtml = `<div class="detail-section"><div class="form-section-title">📌 子任务（${doneS}/${subs.length}）</div><div class="subtask-list">
+      ${subs.map((s,i)=>`<div class="subtask-item"><div class="subtask-checkbox ${s.done?'checked':''}" onclick="toggleSubtaskDetail('${task.id}',${i})"></div>
+        <span class="subtask-text ${s.done?'done':''}">${escapeHtml(s.text)}</span></div>`).join('')}
+    </div><div class="subtask-progress" style="margin-top:var(--space-2)">
+      <div class="subtask-bar"><div class="subtask-bar-fill" style="width:${Math.round((doneS/subs.length)*100)}%"></div></div>
+      <span class="subtask-text">${Math.round((doneS/subs.length)*100)}%</span></div></div>`;
+  }
+
+  let logHtml = '';
+  if (task.dailyLog) {
+    const entries = task.dailyLog.split('\n').filter(l=>l.trim());
+    logHtml = `<div class="daily-log-section detail-section"><div class="form-section-title">📝 今日进展 / 历史记录</div><div class="log-entries">
+      ${entries.map((line,i)=>`<div class="log-entry"><span class="log-date">${line.substring(0,10)}</span>
+        <span class="log-content">${escapeHtml(line.substring(10).replace(/^[:：]\s*/,''))}</span>
+        <span class="log-delete" onclick="removeLogEntry('${task.id}',${i})">✕</span></div>`).join('')}
+    </div><div class="subtask-add" onclick="addLogEntry('${task.id}')">＋ 追加今日进展</div></div>`;
+  } else {
+    logHtml = `<div class="daily-log-section detail-section"><div class="form-section-title">📝 今日进展 / 历史记录</div>
+      <div class="empty-state" style="padding:var(--space-3)"><span class="text">暂无记录</span></div>
+      <div class="subtask-add" onclick="addLogEntry('${task.id}')">＋ 追加今日进展</div></div>`;
+  }
+
+  document.getElementById('detailBody').innerHTML = `
+    <div style="margin-bottom:var(--space-4)"><input type="text" class="task-name-input" value="${escapeAttr(task.name)}" readonly style="cursor:default"></div>
+    <div class="detail-row"><span class="detail-label">状态</span><span class="detail-value"><span class="tag" style="background:${sc.bg};color:${sc.dot}">${task.status}</span></span></div>
+    <div class="detail-row"><span class="detail-label">优先级</span><span class="detail-value"><span class="priority-badge ${pc}" style="display:inline-block;width:8px;height:8px;margin-right:4px"></span>${task.priority}</span></div>
+    ${assigneeHtml}${deadlineHtml}${projHtml}${timeHtml}${ltFields}${linkHtml}${subtaskHtml}${logHtml}`;
+  openModal('detailModal');
+}
+
+function toggleSubtaskDetail(id,i) {
+  const t=tasks.find(t=>t.id===id); if(!t||!t.subtasks[i]) return;
+  t.subtasks[i].done=!t.subtasks[i].done; t.updatedAt=Date.now();
+  saveTaskToCloud(t).then(() => { openDetailModal(id); renderCurrentView(); });
+}
+function removeLogEntry(id,i) {
+  const t=tasks.find(t=>t.id===id); if(!t) return;
+  const l=t.dailyLog.split('\n').filter(l=>l.trim()); l.splice(i,1); t.dailyLog=l.join('\n'); t.updatedAt=Date.now();
+  saveTaskToCloud(t).then(() => { openDetailModal(id); renderCurrentView(); });
+}
+function addLogEntry(id) {
+  const t=tasks.find(t=>t.id===id); if(!t) return;
+  const content=prompt('记录今日进展：'); if(content===null) return;
+  const entry=`${getToday()}：${content.trim()}`;
+  t.dailyLog = t.dailyLog ? t.dailyLog+'\n'+entry : entry; t.updatedAt=Date.now();
+  saveTaskToCloud(t).then(() => { openDetailModal(id); renderCurrentView(); });
+}
+function editCurrentTask() { const id=viewingTaskId; closeModal('detailModal'); setTimeout(()=>openEditModal(id),200); }
+
+// ========== 模态框控制 ==========
+function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow='hidden'; }
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+  if (!document.querySelectorAll('.modal-overlay.active').length) document.body.style.overflow='';
+}
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) closeModal(o.id); }));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { ['detailModal','taskModal'].forEach(id => { if(document.getElementById(id).classList.contains('active')) closeModal(id); }); closePopover(); }
+});
+
+// ========== 工具函数 ==========
+function escapeHtml(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function escapeAttr(s) { return s.replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ========== 示例数据 ==========
+function getSampleTasks() {
+  return [
+    { id:generateId(), name:'完成季度报告', taskType:'普通任务', status:'进行中', priority:'P0 紧急',
+      projects:['工作'], deadline:'2026-03-25', assignee:'张三',
+      dailyLog:'2026-03-22：收集了数据\n2026-03-23：完成初稿', progressMetric:'', endCondition:'',
+      estimatedTime:'180', actualTime:'120', link:'',
+      subtasks:[{text:'收集数据',done:true},{text:'撰写初稿',done:true},{text:'审核修改',done:false},{text:'提交审批',done:false}],
+      createdAt:Date.now()-86400000*3, updatedAt:Date.now() },
+    { id:generateId(), name:'学习 Rust 编程语言', taskType:'长期持续任务', status:'持续进行中', priority:'P1 重要',
+      projects:['学习'], deadline:'', assignee:'李四',
+      dailyLog:'2026-03-20：完成 chapter 3\n2026-03-22：写了一个小项目',
+      progressMetric:'已学习 15 天 | 完成 8 个练习', endCondition:'能独立完成一个 CLI 项目',
+      estimatedTime:'', actualTime:'', link:'https://www.rust-lang.org/learn',
+      subtasks:[{text:'Day 1-5：基础语法',done:true},{text:'Day 6-10：所有权系统',done:true},{text:'Day 11-20：生命周期 & trait',done:false}],
+      createdAt:Date.now()-86400000*10, updatedAt:Date.now() },
+    { id:generateId(), name:'每周跑步 3 次', taskType:'长期持续任务', status:'持续进行中', priority:'P2 常规',
+      projects:['生活'], deadline:'', assignee:'王五',
+      dailyLog:'2026-03-20：跑步 5km\n2026-03-22：跑步 5km\n2026-03-23：休息',
+      progressMetric:'本周已跑 2/3 次 | 累计 45km', endCondition:'连续 30 天无进展则归档',
+      estimatedTime:'', actualTime:'', link:'', subtasks:[], createdAt:Date.now()-86400000*30, updatedAt:Date.now() },
+    { id:generateId(), name:'修复线上告警', taskType:'普通任务', status:'待处理', priority:'P1 重要',
+      projects:['运维','工作'], deadline:'2026-03-24', assignee:'张三',
+      dailyLog:'', progressMetric:'', endCondition:'', estimatedTime:'60', actualTime:'', link:'',
+      subtasks:[{text:'定位问题',done:false},{text:'编写修复方案',done:false},{text:'测试验证',done:false}],
+      createdAt:Date.now()-86400000, updatedAt:Date.now() },
+    { id:generateId(), name:'写一篇技术博客', taskType:'普通任务', status:'待反馈', priority:'P2 常规',
+      projects:['创作'], deadline:'2026-03-28', assignee:'赵六',
+      dailyLog:'2026-03-21：完成大纲\n2026-03-23：完成正文', progressMetric:'', endCondition:'',
+      estimatedTime:'120', actualTime:'90', link:'',
+      subtasks:[{text:'列大纲',done:true},{text:'写正文',done:true},{text:'配图 & 排版',done:false}],
+      createdAt:Date.now()-86400000*5, updatedAt:Date.now() },
+    { id:generateId(), name:'购买生日礼物', taskType:'普通任务', status:'已完成', priority:'P3 次要',
+      projects:['生活'], deadline:'2026-03-20', assignee:'李四',
+      dailyLog:'2026-03-19：下单了', progressMetric:'', endCondition:'', estimatedTime:'30', actualTime:'45', link:'',
+      subtasks:[{text:'挑选礼物',done:true},{text:'下单购买',done:true}],
+      createdAt:Date.now()-86400000*7, updatedAt:Date.now() },
+    { id:generateId(), name:'客户回访 - Q1 季度', taskType:'普通任务', status:'待处理', priority:'P1 重要',
+      projects:['工作'], deadline:'2026-03-31', assignee:'王五',
+      dailyLog:'', progressMetric:'', endCondition:'', estimatedTime:'240', actualTime:'', link:'',
+      subtasks:[{text:'整理客户名单',done:false},{text:'电话回访',done:false},{text:'记录反馈',done:false}],
+      createdAt:Date.now()-86400000*2, updatedAt:Date.now() },
+    { id:generateId(), name:'设计系统组件库升级', taskType:'普通任务', status:'进行中', priority:'P2 常规',
+      projects:['创作','工作'], deadline:'2026-04-10', assignee:'赵六',
+      dailyLog:'2026-03-18：梳理现有组件\n2026-03-22：完成 Button 组件重构',
+      progressMetric:'', endCondition:'', estimatedTime:'600', actualTime:'180', link:'',
+      subtasks:[{text:'梳理现有组件',done:true},{text:'Button 组件重构',done:true},{text:'Form 组件',done:false},{text:'文档更新',done:false}],
+      createdAt:Date.now()-86400000*8, updatedAt:Date.now() },
+  ];
+}
+
+// ========== 初始化（异步） ==========
+(async function init() {
+  showSyncStatus('loading', '连接云端...');
+  await loadTasks();
+
+  if (tasks.length === 0) {
+    const samples = getSampleTasks();
+    const rows = samples.map(frontendToDb);
+    const { error } = await supabaseClient.from('tasks').insert(rows);
+    if (!error) {
+      await loadTasks();
+    } else {
+      console.error('插入示例数据失败:', error);
+      tasks = samples;
+    }
+  }
+
+  renderCurrentView();
+})();
+</script>
+</body>
+</html>
